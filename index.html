@@ -5,6 +5,8 @@
 <title>Christmas Lounge · Christmas Countdown</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e0504">
+<meta name="description" content="A cosy Christmas lounge: countdown to Christmas, a crackling fireplace and Sky Radio Christmas.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Figtree:wght@500;600&display=swap" rel="stylesheet">
@@ -32,7 +34,6 @@
 
   /* ---------- Countdown ---------- */
   .teller { text-align: center; }
-  .teller h1 { font: italic 500 clamp(1rem, 2.8vh + .5vw, 1.9rem)/1.1 var(--serif); color: var(--goud); }
   .tegels { display: flex; justify-content: center; gap: clamp(.4rem, 1.6vw, 1.1rem); margin-top: .3rem; }
   .tegel { min-width: clamp(3.8rem, 11vh + 4vw, 8rem); padding: .25rem .4rem; border-radius: .6rem;
     background: rgba(20,8,5,.55); border: 1px solid rgba(240,189,90,.35); }
@@ -114,7 +115,7 @@
   .getal { color:#f4d49b; font-size:clamp(3rem,11vh + 1vw,7.8rem); text-shadow:0 0 28px rgba(255,166,75,.38); }
   .eenheid { letter-spacing:.2em; font-size:clamp(.57rem,1.25vh,.8rem); }
   .count-caption { color:#e8c78e; font:italic 600 clamp(1.1rem,3vh + .7vw,2.25rem)/1.15 var(--serif); letter-spacing:.12em; margin-top:.3rem; }
-  .small-note { color:#8f7961; letter-spacing:.2em; font-size:.58rem; margin-top:1rem; }
+  .small-note { color:#a58d72; letter-spacing:.2em; font-size:.58rem; margin-top:1rem; }
   .feest { color:#f4d49b; font-size:clamp(2.1rem,6vh + 1vw,4.6rem); }
   .podium { grid-column:2; grid-row:1; width:100%; height:100%; max-height:100%; }
   .scene { width:min(100cqw,135cqh); max-height:100%; filter:drop-shadow(0 22px 35px rgba(0,0,0,.42)); }
@@ -122,7 +123,9 @@
   .trackline { color:#c9a879; font-size:.65rem; margin-top:.08rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .status { color:#f1d5a7; }
   .mix { font-size:.7rem; }
-  .vuurknop { border-color:#9b7040; }
+  .vuurknop { border-color:#9b7040; min-height:2.25rem; padding:.3rem .9rem; }
+  .mix input[type="range"] { min-height:1.6rem; }
+  .start .groot:hover { box-shadow:0 0 55px rgba(255,140,40,.6); }
   .start { background:radial-gradient(ellipse at 50% 72%,rgba(112,48,18,.86),rgba(7,4,3,.98)); }
   .start h2 { letter-spacing:.04em; }
   @media (max-width:700px) {
@@ -275,38 +278,39 @@ const root = document.documentElement;
 
 /* ---------- Christmas countdown ---------- */
 const pad = n => String(n).padStart(2, "0");
-function tik() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const christmas = new Date(year, 11, 25, 0, 0, 0);
-  const christmasEnd = new Date(year, 11, 26, 0, 0, 0);
-  const isChristmasDay = now >= christmas && now < christmasEnd;
-  const isChristmasEve = now.getMonth() === 11 && now.getDate() === 24;
-  const heading = $("kop"), tiles = $("tegels");
-  $("feest").hidden = !isChristmasDay;
-  heading.hidden = tiles.hidden = isChristmasDay;
-  if (isChristmasDay) return;
-
-  if (isChristmasEve) {
-    const seconds = Math.max(0, Math.floor((christmas - now) / 1000));
-    $("modeLabel").textContent = "THE FINAL COUNTDOWN";
-    heading.textContent = "CHRISTMAS BEGINS IN…";
-    $("countCaption").textContent = "THE MAGIC IS ALMOST HERE";
-    $("dateNote").textContent = "CHRISTMAS EVE · COUNTING DOWN TO MIDNIGHT";
-    tiles.innerHTML = `
-      <div class="tegel"><span class="getal" id="h">${pad(Math.floor(seconds / 3600))}</span><span class="eenheid">HOURS</span></div>
-      <div class="tegel"><span class="getal" id="m">${pad(Math.floor(seconds % 3600 / 60))}</span><span class="eenheid">MINUTES</span></div>
-      <div class="tegel"><span class="getal" id="s">${pad(seconds % 60)}</span><span class="eenheid">SECONDS</span></div>`;
+let modus = "";
+function bouw(m) {
+  const tiles = $("tegels"), heading = $("kop");
+  $("feest").hidden = m !== "dag";
+  heading.hidden = tiles.hidden = $("countCaption").hidden = m === "dag";
+  if (m === "dag") { $("modeLabel").textContent = "WISHING YOU A WARM AND WONDERFUL DAY"; $("dateNote").textContent = "DECEMBER 25"; }
+  else if (m === "eve") {
+    $("modeLabel").textContent = "THE FINAL COUNTDOWN"; heading.textContent = "CHRISTMAS BEGINS IN…";
+    $("countCaption").textContent = "THE MAGIC IS ALMOST HERE"; $("dateNote").textContent = "CHRISTMAS EVE · COUNTING DOWN TO MIDNIGHT";
+    tiles.innerHTML = ["h:HOURS", "m:MINUTES", "s:SECONDS"].map(x => { const [i, u] = x.split(":"); return `<div class="tegel"><span class="getal" id="${i}">00</span><span class="eenheid">${u}</span></div>`; }).join("");
   } else {
-    const target = now < christmas ? christmas : new Date(year + 1, 11, 25, 0, 0, 0);
-    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    const nights = Math.max(0, Math.round((new Date(target.getFullYear(), 11, 25) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000));
-    $("modeLabel").textContent = "THE MAGIC IS GETTING CLOSER";
-    heading.textContent = "ONLY";
-    $("countCaption").textContent = "UNTIL CHRISTMAS";
-    $("dateNote").textContent = "DECEMBER 25 · 12:00 AM";
-    tiles.innerHTML = `<div class="tegel primary"><span class="getal" id="d">${nights}</span><span class="eenheid">${nights === 1 ? "NIGHT" : "NIGHTS"}</span></div>`;
+    $("modeLabel").textContent = "THE MAGIC IS GETTING CLOSER"; heading.textContent = "ONLY";
+    $("countCaption").textContent = "UNTIL CHRISTMAS"; $("dateNote").textContent = "DECEMBER 25 · MIDNIGHT";
+    tiles.innerHTML = `<div class="tegel primary"><span class="getal" id="d">0</span><span class="eenheid" id="unit">NIGHTS</span></div>`;
   }
+}
+function tik() {
+  const now = new Date(), y = now.getFullYear(), christmas = new Date(y, 11, 25);
+  const isDag = now >= christmas && now < new Date(y, 11, 26);
+  const isEve = now.getMonth() === 11 && now.getDate() === 24;
+  const m = isDag ? "dag" : isEve ? "eve" : "dagen";
+  if (m !== modus) { modus = m; bouw(m); }
+  if (m === "dag") { document.title = "Merry Christmas! · Christmas Lounge"; return; }
+  if (m === "eve") {
+    const sec = Math.max(0, Math.floor((christmas - now) / 1000));
+    $("h").textContent = pad(Math.floor(sec / 3600)); $("m").textContent = pad(Math.floor(sec % 3600 / 60)); $("s").textContent = pad(sec % 60);
+    document.title = `${pad(Math.floor(sec / 3600))}:${pad(Math.floor(sec % 3600 / 60))}:${pad(sec % 60)} until Christmas · Christmas Lounge`;
+    return;
+  }
+  const target = now < christmas ? christmas : new Date(y + 1, 11, 25);
+  const nights = Math.round((target - new Date(y, now.getMonth(), now.getDate())) / 86400000);
+  $("d").textContent = nights; $("unit").textContent = nights === 1 ? "NIGHT" : "NIGHTS";
+  document.title = `${nights} ${nights === 1 ? "night" : "nights"} until Christmas · Christmas Lounge`;
 }
 tik(); setInterval(tik, 1000);
 
@@ -366,10 +370,10 @@ let f = .8;
 function flikker() { const n = (Math.sin(t * 7.1) + Math.sin(t * 11.3 + 1) + Math.sin(t * 3.7 + 2)) / 6 + .5; f = Math.min(1, Math.max(.55, .62 + n * .38 + (rnd() - .5) * .08)); root.style.setProperty("--f", f.toFixed(3)); }
 
 let vuurRaf = 0, laatste = 0;
-function lus(ts) { const dt = Math.min((ts - laatste) / 1000, .05); laatste = ts; stap(dt); flikker(); teken(); vuurRaf = requestAnimationFrame(lus); }
+function lus(ts) { const dt = Math.min((ts - laatste) / 1000, .05); laatste = ts; stap(dt); flikker(); teken(f); vuurRaf = requestAnimationFrame(lus); }
 function startVuur() { if (reduce || vuurRaf) return; laatste = performance.now(); vuurRaf = requestAnimationFrame(lus); }
 // Initial still frame before interaction; respect reduced-motion preference
-maatVuur(); for (let i = 0; i < 90; i++) stap(1 / 30); flikker(); teken();
+maatVuur(); for (let i = 0; i < 90; i++) stap(1 / 30); flikker(); teken(f);
 
 /* ---------- Snow ---------- */
 const sc = $("sneeuw"), sx = sc.getContext("2d"); let SW, SH, vlokken = [], sneeuwRaf = 0;
@@ -381,26 +385,49 @@ function sneeuwLus() {
   sneeuwRaf = requestAnimationFrame(sneeuwLus);
 }
 maatSneeuw();
-addEventListener("resize", () => { maatVuur(); maatSneeuw(); });
+new ResizeObserver(() => { maatVuur(); if (!vuurRaf) teken(f); }).observe(fc);   // keep the still frame after a resize
+addEventListener("resize", maatSneeuw);
 document.addEventListener("visibilitychange", () => {   // stop drawing while the tab is hidden
   if (document.hidden) { cancelAnimationFrame(vuurRaf); cancelAnimationFrame(sneeuwRaf); vuurRaf = sneeuwRaf = 0; }
   else if (gestart) { startVuur(); if (!reduce && !sneeuwRaf) sneeuwLus(); }
 });
 
-/* ---------- Fireplace sound: external recording ---------- */
-const fireAudio = $("fireAudio"); let vuurAan = false;
-fireAudio.volume = parseFloat($("vuurVol").value);
+/* ---------- Fireplace sound: recording, with a synthesized fallback ---------- */
+const fireAudio = $("fireAudio"); let vuurAan = false, synth = null, useSynth = false, vuurVolume = parseFloat($("vuurVol").value);
+fireAudio.volume = vuurVolume;
+function startSynth() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC || (synth && synth.on)) return;
+  if (!synth) {
+    const ac = new AC(), out = ac.createGain(), n = ac.sampleRate * 3, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); let l = 0;
+    for (let i = 0; i < n; i++) { l = (l + .02 * (rnd() * 2 - 1)) / 1.02; d[i] = l * 3.5; }   // brown noise = low fire rumble
+    const rumble = ac.createBufferSource(), lp = ac.createBiquadFilter(), rg = ac.createGain();
+    rumble.buffer = buf; rumble.loop = true; lp.frequency.value = 450; rg.gain.value = .6;
+    rumble.connect(lp); lp.connect(rg); rg.connect(out); out.connect(ac.destination); rumble.start();
+    const pop = ac.createBuffer(1, Math.round(ac.sampleRate * .05), ac.sampleRate), pd = pop.getChannelData(0);
+    for (let i = 0; i < pd.length; i++) pd[i] = (rnd() * 2 - 1) * Math.pow(1 - i / pd.length, 3);
+    synth = { ac, out, pop, on: false };
+  }
+  synth.on = true; synth.ac.resume(); synth.out.gain.value = vuurVolume;
+  (function knetter() {   // random crackles
+    if (!synth.on) return;
+    const x = synth.ac, s = x.createBufferSource(), hp = x.createBiquadFilter(), g = x.createGain();
+    s.buffer = synth.pop; s.playbackRate.value = .6 + rnd() * 1.6; hp.type = "highpass"; hp.frequency.value = 800 + rnd() * 2500; g.gain.value = .15 + rnd() * .6;
+    s.connect(hp); hp.connect(g); g.connect(synth.out); s.start();
+    setTimeout(knetter, 30 + rnd() * rnd() * 700);
+  })();
+}
 function zetVuurGeluid(aan) {
   vuurAan = aan; $("vuurKnop").setAttribute("aria-pressed", String(aan));
   $("vuurKnop").textContent = aan ? "Fireplace sound on" : "Fireplace sound off";
-  if (aan) fireAudio.play().catch(() => { $("vuurKnop").textContent = "Tap to start fireplace sound"; });
-  else fireAudio.pause();
+  if (!aan) { fireAudio.pause(); if (synth) { synth.on = false; synth.ac.suspend(); } return; }
+  if (useSynth) startSynth();
+  else fireAudio.play().catch(() => { useSynth = true; if (vuurAan) startSynth(); });
 }
 $("vuurKnop").addEventListener("click", () => zetVuurGeluid(!vuurAan));
-$("vuurVol").addEventListener("input", () => fireAudio.volume = parseFloat($("vuurVol").value));
+$("vuurVol").addEventListener("input", () => { vuurVolume = parseFloat($("vuurVol").value); fireAudio.volume = vuurVolume; if (synth) synth.out.gain.value = vuurVolume; });
 
 /* ---------- Radio ---------- */
-const audio = $("audio"), speel = $("speel"); let gestart = false;
+const audio = $("audio"), speel = $("speel"); let gestart = false, wil = false, pogingen = 0, retryT = 0;
 const status = (soort, tekst) => { $("lamp").className = "lamp " + soort; $("statusTekst").textContent = tekst; };
 audio.volume = parseFloat($("radioVol").value);
 $("radioVol").addEventListener("input", e => audio.volume = parseFloat(e.target.value));
@@ -408,27 +435,45 @@ function icoon(speelt) {
   $("icoon").setAttribute("d", speelt ? "M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z" : "M7 4.5v15l13-7.5z");
   speel.setAttribute("aria-label", speelt ? "Pause the radio" : "Play the radio");
 }
-function toonFout() { $("fout").hidden = false; status("", "Connection unavailable"); icoon(false); audio.removeAttribute("src"); }
+function toonFout() {   // reconnect automatically a few times before showing the error
+  audio.removeAttribute("src");
+  if (wil && pogingen < 3) { pogingen++; status("laden", "Reconnecting…"); clearTimeout(retryT); retryT = setTimeout(afspelen, 1500 * pogingen); return; }
+  wil = false; $("fout").hidden = false; status("", "Connection unavailable"); icoon(false);
+}
 async function afspelen() {
-  $("fout").hidden = true; status("laden", "Loading…");
-  if (!audio.getAttribute("src")) audio.src = STREAM_URL;
+  wil = true; $("fout").hidden = true; status("laden", "Loading…");
+  if (!audio.getAttribute("src")) audio.src = STREAM_URL;   // always a fresh live edge, never stale buffer
   try { await audio.play(); } catch (e) { if (e.name !== "AbortError") toonFout(); }
 }
-audio.addEventListener("playing", () => { status("live", "LIVE"); icoon(true); });
+function stoppen() {   // drop the stream so a paused live radio doesn't keep downloading
+  wil = false; pogingen = 0; clearTimeout(retryT); audio.pause(); audio.removeAttribute("src"); audio.load(); status("", "Paused"); icoon(false);
+}
+audio.addEventListener("playing", () => { pogingen = 0; status("live", "LIVE"); icoon(true); if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing"; });
 audio.addEventListener("waiting", () => { if (!audio.paused) status("laden", "Buffering…"); });
-audio.addEventListener("pause",   () => { status("", "Paused"); icoon(false); });
-audio.addEventListener("error",   toonFout);
-$("opnieuw").addEventListener("click", afspelen);
-const wissel = () => audio.paused ? afspelen() : audio.pause();
+audio.addEventListener("stalled", () => { if (wil && !audio.paused) { clearTimeout(retryT); retryT = setTimeout(() => { if (audio.readyState < 3) { audio.removeAttribute("src"); afspelen(); } }, 8000); } });
+audio.addEventListener("error", toonFout);
+$("opnieuw").addEventListener("click", () => { pogingen = 0; afspelen(); });
+const wissel = () => wil ? stoppen() : afspelen();
 speel.addEventListener("click", wissel);
 document.addEventListener("keydown", e => { if (e.code === "Space" && gestart && !e.target.closest("button, input")) { e.preventDefault(); wissel(); } });
+if ("mediaSession" in navigator) {   // lock-screen / headset controls
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: "Sky Radio Christmas", artist: "Live stream", album: "Christmas Lounge" });
+    navigator.mediaSession.setActionHandler("play", afspelen); navigator.mediaSession.setActionHandler("pause", stoppen);
+  } catch {}
+}
+
+/* ---------- Keep the screen awake while the lounge is open ---------- */
+let wake = null;
+async function houdWakker() { try { if ("wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => wake = null); } } catch {} }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && gestart) houdWakker(); });
 
 /* ---------- Start button ---------- */
 $("startKnop").addEventListener("click", () => {
-  gestart = true; $("start").classList.add("weg");
-  startVuur(); if (!reduce) sneeuwLus();
-  afspelen();
+  gestart = true; const st = $("start"); st.classList.add("weg"); st.inert = true; setTimeout(() => st.hidden = true, 1100);
+  startVuur(); if (!reduce) sneeuwLus(); houdWakker(); afspelen(); speel.focus({ preventScroll: true });
 });
+$("startKnop").focus({ preventScroll: true });
 </script>
 </body>
 </html>
